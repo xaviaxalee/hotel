@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HotelHub – Dashboard (Merged)</title>
+  <style>
+    :root {
+      --bg:#f6f7fb; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --brand:#2563eb; --brand-600:#1d4ed8; --ring:rgba(37,99,235,.35);
+      --radius:16px; --shadow:0 10px 30px rgba(2,6,23,.08);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+
+    .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+
+    /* Sidebar */
+    .sidebar{background:var(--panel);padding:28px 20px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow)}
+    .brand{font-weight:800;font-size:22px;margin-bottom:24px}
+    .nav{display:grid;gap:8px}
+    .nav button{appearance:none;border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:12px;font-weight:600;color:var(--ink);cursor:pointer}
+    .nav button.active{background:#e0e7ff;color:var(--brand)}
+    .nav button:hover{background:#f1f5f9}
+    .logout{margin-top:16px;width:100%;border:0;border-radius:12px;padding:12px;font-weight:700;color:#fff;background:#ef4444;cursor:pointer}
+
+    /* Main */
+    .main{padding:28px}
+    .topbar{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:22px}
+    .search{flex:1;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;box-shadow:var(--shadow)}
+    .search input{flex:1;border:0;outline:none;background:transparent;font-size:14px}
+    .user{display:flex;align-items:center;gap:10px}
+    .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#2563eb);box-shadow:var(--shadow)}
+
+    h2.section{font-size:18px;margin:18px 0 12px}
+
+    .grid{display:grid;gap:16px}
+    .grid.cards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+    .card{background:var(--panel);border:1px solid #e2e8f0;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);transition:transform .15s ease, box-shadow .2s ease}
+    .card:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(2,6,23,.12)}
+    .card h3{margin:0 0 6px;font-size:16px}
+    .meta{font-size:13px;color:var(--muted)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:10px 12px;font-weight:700;cursor:pointer}
+    .btn.primary{background:var(--brand);color:#fff}
+    .btn.primary:hover{background:var(--brand-600)}
+    .btn.ghost{background:transparent}
+
+    /* Pages */
+    .page{display:none;animation:fade .25s ease}
+    .page.active{display:block}
+    @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Services */
+    .services{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    @media(min-width:800px){.services{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .service-tile{padding:22px;text-align:center;cursor:pointer}
+    .service-icon{font-size:22px}
+
+    /* Modal */
+    .backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:18px}
+    .backdrop.show{display:flex}
+    .modal{width:min(560px,100%);background:var(--panel);border-radius:18px;box-shadow:0 30px 80px rgba(2,6,23,.35);overflow:hidden;border:1px solid #e2e8f0}
+    .modal header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #e2e8f0}
+    .modal header h3{margin:0;font-size:18px}
+    .modal .body{padding:18px;display:grid;gap:12px}
+    .field{display:grid;gap:6px}
+    .field label{font-size:13px;color:var(--muted)}
+    .field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid #dbe2ea;border-radius:12px;background:#fff;font:inherit}
+    .modal footer{display:flex;gap:10px;justify-content:flex-end;padding:16px 18px;background:#f8fafc;border-top:1px solid #e2e8f0}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#eff6ff;color:#1e40af;font-weight:700;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">HotelHub</div>
+        <nav class="nav" aria-label="Primary">
+          <button data-nav="dashboard" class="active">Dashboard</button>
+          <button data-nav="bookings">My Bookings</button>
+          <button data-nav="services">Services</button>
+          <button data-nav="profile">Profile</button>
+        </nav>
+      </div>
+      <button class="logout" id="logoutBtn">Logout</button>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="search" role="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.3-4.3" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="11" r="7" stroke="#94a3b8" stroke-width="2"/></svg>
+          <input id="searchInput" placeholder="Search bookings or services…" aria-label="Search" />
+        </div>
+        <div class="user"><div class="avatar"></div><strong>John Doe</strong></div>
+      </div>
+
+      <!-- Pages -->
+      <section id="dashboard" class="page active">
+        <h2 class="section">Upcoming Reservations</h2>
+        <div id="reservations" class="grid cards" aria-live="polite"></div>
+      </section>
+
+      <section id="bookings" class="page">
+        <h2 class="section">My Bookings</h2>
+        <div class="grid cards">
+          <div class="card">Booking history will appear here.</div>
+        </div>
+      </section>
+
+      <section id="services" class="page">
+        <h2 class="section">Book a Service</h2>
+        <div id="servicesList" class="services" aria-live="polite"></div>
+      </section>
+
+      <section id="profile" class="page">
+        <h2 class="section">Profile</h2>
+        <div class="grid cards">
+          <div class="card">Name: John Doe</div>
+          <div class="card">Email: john@example.com</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Booking Modal -->
+  <div class="backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <header>
+        <h3 id="modalTitle">New Booking</h3>
+        <button class="btn ghost" id="closeModal" aria-label="Close">✕</button>
+      </header>
+      <form id="bookingForm">
+        <div class="body">
+          <div class="pill" id="servicePill">Service</div>
+          <div class="field">
+            <label for="serviceSelect">Service</label>
+            <select id="serviceSelect" required></select>
+          </div>
+          <div class="field">
+            <label for="dateIn">Check-in / Date</label>
+            <input id="dateIn" type="date" required />
+          </div>
+          <div class="field">
+            <label for="dateOut">Check-out (optional)</label>
+            <input id="dateOut" type="date" />
+          </div>
+          <div class="field">
+            <label for="guests">Guests</label>
+            <input id="guests" type="number" min="1" value="1" required />
+          </div>
+          <div class="field">
+            <label for="notes">Notes</label>
+            <textarea id="notes" rows="3" placeholder="Any special requests…"></textarea>
+          </div>
+        </div>
+        <footer>
+          <button type="button" class="btn" id="cancelBtn">Cancel</button>
+          <button type="submit" class="btn primary">Save Booking</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Navigation
+    const navButtons = document.querySelectorAll('.nav button');
+    const pages = document.querySelectorAll('.page');
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        navButtons.forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        pages.forEach(p=>p.classList.remove('active'));
+        document.getElementById(btn.dataset.nav).classList.add('active');
+      });
+    });
+
+    // Mock Data
+    const services = [
+      { id: 'room', name: 'Room Booking', icon: '🛏️' },
+      { id: 'dining', name: 'Dining Reservation', icon: '🍽️' },
+      { id: 'spa', name: 'Spa & Wellness', icon: '💆' },
+      { id: 'events', name: 'Events & Halls', icon: '📅' },
+    ];
+    const reservations = [
+      { id: 1, title: 'Deluxe Room • 2 Nights', checkIn: '2025-09-11', checkOut: '2025-09-13', service: 'room' },
+      { id: 2, title: 'Dinner for 2 – Bistro', checkIn: '2025-09-12', checkOut: '', service: 'dining' },
+    ];
+
+    const $ = (q, root=document) => root.querySelector(q);
+
+    function renderReservations(list){
+      const wrap = $('#reservations');
+      wrap.innerHTML = '';
+      if(!list.length){
+        wrap.innerHTML = `<div class="card"><div class="meta">No reservations yet. Click a service below to create one.</div></div>`;
+        return;
+      }
+      list.forEach(r => {
+        const svc = services.find(s => s.id===r.service);
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML = `
+          <h3>${svc ? svc.icon : '📌'} ${r.title}</h3>
+          <div class="meta">${dateFmt(r.checkIn)}${r.checkOut?` → ${dateFmt(r.checkOut)}`:''}</div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn primary" data-action="details" data-id="${r.id}">View Details</button>
+            <button class="btn" data-action="cancel" data-id="${r.id}">Cancel</button>
+          </div>
+        `;
+        wrap.appendChild(el);
+      });
+    }
+
+    function renderServices(){
+      const wrap = $('#servicesList');
+      wrap.innerHTML = '';
+      services.forEach(s => {
+        const tile = document.createElement('button');
+        tile.className = 'card service-tile';
+        tile.innerHTML = `<div class="service-icon">${s.icon}</div><div style="font-weight:700;margin-top:6px">${s.name}</div>`;
+        tile.addEventListener('click', ()=> openModal(s.id));
+        wrap.appendChild(tile);
+      });
+    }
+
+    function populateServiceSelect(selectedId){
+      const sel = $('#serviceSelect');
+      sel.innerHTML = services.map(s=>`<option value="${s.id}" ${selectedId===s.id?'selected':''}>${s.name}</option>`).join('');
+      const found = services.find(s=>s.id===selectedId) || services[0];
+      $('#servicePill').textContent = `${found.icon} ${found.name}`;
+      sel.onchange = () => {
+        const cur = services.find(s=>s.id===sel.value);
+        $('#servicePill').textContent = `${cur.icon} ${cur.name}`;
+      };
+    }
+
+    function openModal(serviceId){
+      populateServiceSelect(serviceId);
+      $('#dateIn').value = '';
+      $('#dateOut').value = '';
+      $('#guests').value = 1;
+      $('#notes').value = '';
+      $('#modalBackdrop').classList.add('show');
+      $('#dateIn').focus();
+    }
+    function closeModal(){ $('#modalBackdrop').classList.remove('show'); }
+
+    $('#closeModal').addEventListener('click', closeModal);
+    $('#cancelBtn').addEventListener('click', closeModal);
+    $('#modalBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalBackdrop') closeModal(); });
+
+    $('#bookingForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const payload = {
+        id: Date.now(),
+        service: $('#serviceSelect').value,
+        checkIn: $('#dateIn').value,
+        checkOut: $('#dateOut').value,
+        title: buildTitle($('#serviceSelect').value, $('#guests').value)
+      };
+      if(!payload.checkIn) return;
+      reservations.unshift(payload);
+      renderReservations(filterBySearch($('#searchInput').value));
+      closeModal();
+    });
+
+    function buildTitle(serviceId, guests){
+      const found = services.find(s=>s.id===serviceId);
+      switch(serviceId){
+        case 'room': return `Room Booking • ${guests} Guest${guests>1?'s':''}`;
+        case 'dining': return `Dining Reservation • ${guests} Seat${guests>1?'s':''}`;
+        case 'spa': return `Spa Session • ${guests} ${guests>1?'people':'person'}`;
+        case 'events': return `Event Space Hold`;
+        default: return found?.name || 'Booking';
+      }
+    }
+
+    function filterBySearch(q){
+      q = (q||'').trim().toLowerCase();
+      if(!q) return reservations;
+      return reservations.filter(r =>
+        r.title.toLowerCase().includes(q) ||
+        dateFmt(r.checkIn).toLowerCase().includes(q) ||
+        (r.checkOut && dateFmt(r.checkOut).toLowerCase().includes(q))
+      );
+    }
+
+    $('#searchInput').addEventListener('input', (e)=>{
+      renderReservations(filterBySearch(e.target.value));
+    });
+
+    function dateFmt(iso){
+      if(!iso) return '';
+      const d = new Date(iso+'T00:00:00');
+      const fmt = new Intl.DateTimeFormat(undefined,{month:'short',day:'2-digit',year:'numeric'});
+      return fmt.format(d);
+    }
+
+    $('#reservations').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button[data-action]');
+      if(!btn) return;
+      const id = Number(btn.dataset.id);
+      const idx = reservations.findIndex(r=>r.id===id);
+      if(idx<0) return;
+      if(btn.dataset.action==='cancel'){
+        if(confirm('Cancel this booking?')){ reservations.splice(idx,1); renderReservations(filterBySearch($('#searchInput').value)); }
+      } else if(btn.dataset.action==='details'){
+        const r = reservations[idx];
+        alert(`${r.title}\n${dateFmt(r.checkIn)}${r.checkOut?` → ${dateFmt(r.checkOut)}`:''}`);
+      }
+    });
+
+    renderServices();
+    renderReservations(reservations);
+  </script>
+</body>
+</html>

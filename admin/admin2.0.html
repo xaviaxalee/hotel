@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HotelHub – Dashboard (Merged)</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;--panel:#ffffff;--ink:#0f172a;--muted:#64748b;--brand:#2563eb;--brand-600:#1d4ed8;
+      --radius:16px;--shadow:0 10px 30px rgba(2,6,23,.08);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+    .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+    .sidebar{background:var(--panel);padding:28px 20px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow)}
+    .brand{font-weight:800;font-size:22px;margin-bottom:24px}
+    .nav{display:grid;gap:8px}
+    .nav button{appearance:none;border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:12px;font-weight:600;color:var(--ink);cursor:pointer}
+    .nav button.active{background:#e0e7ff;color:var(--brand)}
+    .logout{margin-top:16px;width:100%;border:0;border-radius:12px;padding:12px;font-weight:700;color:#fff;background:#ef4444;cursor:pointer}
+    .main{padding:28px}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+    .search{flex:1;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;box-shadow:var(--shadow)}
+    .search input{flex:1;border:0;outline:none;background:transparent}
+    .user{display:flex;align-items:center;gap:10px}
+    .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#2563eb)}
+    .page{display:none;animation:fade .25s ease}
+    .page.active{display:block}
+    @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .grid{display:grid;gap:16px}
+    .grid.cards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+    .card{background:var(--panel);padding:16px;border-radius:var(--radius);box-shadow:var(--shadow)}
+    h2.section{margin:18px 0 12px;font-size:18px}
+    table{width:100%;border-collapse:collapse;background:var(--panel);box-shadow:var(--shadow);border-radius:12px;overflow:hidden}
+    th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:14px}
+    th{background:#f1f5f9}
+    tr:hover td{background:#f9fafb}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:0;cursor:pointer;font-weight:700}
+    .btn.primary{background:var(--brand);color:#fff}
+    .btn.ghost{background:transparent;border:1px solid #e6edf3}
+
+    /* modal */
+    .backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:18px}
+    .backdrop.show{display:flex}
+    .modal{width:min(720px,96%);background:var(--panel);border-radius:16px;box-shadow:0 30px 80px rgba(2,6,23,.35);overflow:hidden;border:1px solid #e6edf3}
+    .modal header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #eef2f6}
+    .modal .body{padding:16px;display:grid;gap:12px}
+    .field{display:grid;gap:6px}
+    .field label{font-size:13px;color:var(--muted)}
+    .field input,.field select,.field textarea{width:100%;padding:10px;border:1px solid #e6edf3;border-radius:8px;background:#fff;font:inherit}
+    .modal footer{display:flex;gap:10px;justify-content:flex-end;padding:12px 16px;background:#fbfcfe;border-top:1px solid #eef2f6}
+    .small{font-size:13px;color:var(--muted)}
+
+    .actions{display:flex;gap:8px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">HotelHub</div>
+        <nav class="nav">
+          <button data-page="dashboard" class="active">Dashboard</button>
+          <button data-page="guests">Guests</button>
+          <button data-page="rooms">Rooms</button>
+          <button data-page="bookings">Bookings</button>
+          <button data-page="reports">Reports</button>
+          <button data-page="settings">Settings</button>
+        </nav>
+      </div>
+      <div>
+        <button class="logout">Logout</button>
+      </div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="search">
+          <input type="text" placeholder="Search..."/>
+        </div>
+        <div class="user">
+          <div class="avatar"></div>
+          <span>Admin</span>
+        </div>
+      </div>
+      
+      <!-- Dashboard -->
+      <div id="dashboard" class="page active">
+        <h2 class="section">Dashboard Overview</h2>
+        <div class="grid cards">
+          <div class="card">Total Guests: <span id="guest-count">0</span></div>
+          <div class="card">Available Rooms: <span id="room-count">0</span></div>
+          <div class="card">Active Bookings: <span id="booking-count">0</span></div>
+        </div>
+      </div>
+
+      <!-- Guests -->
+      <div id="guests" class="page">
+        <h2 class="section">Guests</h2>
+        <button class="btn primary" onclick="openModal('guest')">Add Guest</button>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Phone</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="guest-list"></tbody>
+        </table>
+      </div>
+
+      <!-- Rooms -->
+      <div id="rooms" class="page">
+        <h2 class="section">Rooms</h2>
+        <button class="btn primary" onclick="openModal('room')">Add Room</button>
+        <table>
+          <thead>
+            <tr><th>Room #</th><th>Type</th><th>Status</th><th>Price</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="room-list"></tbody>
+        </table>
+      </div>
+
+      <!-- Bookings -->
+      <div id="bookings" class="page">
+        <h2 class="section">Bookings</h2>
+        <button class="btn primary" onclick="openModal('booking')">Add Booking</button>
+        <table>
+          <thead>
+            <tr><th>Guest</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="booking-list"></tbody>
+        </table>
+      </div>
+
+      <!-- Reports -->
+      <div id="reports" class="page">
+        <h2 class="section">Reports</h2>
+        <button class="btn ghost" onclick="exportData()">Export Data</button>
+        <div class="small">Download guest, room, and booking data as CSV.</div>
+      </div>
+
+      <!-- Settings -->
+      <div id="settings" class="page">
+        <h2 class="section">Settings</h2>
+        <div class="card">Profile & System Settings will appear here.</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="backdrop" id="modal-backdrop">
+    <div class="modal">
+      <header>
+        <h3 id="modal-title">Modal</h3>
+        <button onclick="closeModal()">✖</button>
+      </header>
+      <div class="body" id="modal-body"></div>
+      <footer>
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn primary" id="modal-save">Save</button>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const pages = document.querySelectorAll('.page');
+    const navBtns = document.querySelectorAll('.nav button');
+
+    navBtns.forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        navBtns.forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        pages.forEach(p=>p.classList.remove('active'));
+        document.getElementById(btn.dataset.page).classList.add('active');
+      });
+    });
+
+    // Data storage
+    let guests = JSON.parse(localStorage.getItem('guests')||'[]');
+    let rooms = JSON.parse(localStorage.getItem('rooms')||'[]');
+    let bookings = JSON.parse(localStorage.getItem('bookings')||'[]');
+
+    const guestList = document.getElementById('guest-list');
+    const roomList = document.getElementById('room-list');
+    const bookingList = document.getElementById('booking-list');
+
+    function renderData(){
+      guestList.innerHTML = guests.map((g,i)=>`<tr><td>${g.name}</td><td>${g.email}</td><td>${g.phone}</td><td><button onclick="deleteGuest(${i})">Delete</button></td></tr>`).join('');
+      roomList.innerHTML = rooms.map((r,i)=>`<tr><td>${r.number}</td><td>${r.type}</td><td>${r.status}</td><td>${r.price}</td><td><button onclick="deleteRoom(${i})">Delete</button></td></tr>`).join('');
+      bookingList.innerHTML = bookings.map((b,i)=>`<tr><td>${b.guest}</td><td>${b.room}</td><td>${b.checkin}</td><td>${b.checkout}</td><td>${b.status}</td><td><button onclick="deleteBooking(${i})">Delete</button></td></tr>`).join('');
+
+      document.getElementById('guest-count').textContent=guests.length;
+      document.getElementById('room-count').textContent=rooms.filter(r=>r.status==='Available').length;
+      document.getElementById('booking-count').textContent=bookings.length;
+
+      localStorage.setItem('guests',JSON.stringify(guests));
+      localStorage.setItem('rooms',JSON.stringify(rooms));
+      localStorage.setItem('bookings',JSON.stringify(bookings));
+    }
+
+    renderData();
+
+    function deleteGuest(i){guests.splice(i,1);renderData();}
+    function deleteRoom(i){rooms.splice(i,1);renderData();}
+    function deleteBooking(i){bookings.splice(i,1);renderData();}
+
+    const modal=document.getElementById('modal-backdrop');
+    const modalTitle=document.getElementById('modal-title');
+    const modalBody=document.getElementById('modal-body');
+    const modalSave=document.getElementById('modal-save');
+    let currentType=null;
+
+    function openModal(type){
+      currentType=type;
+      modal.classList.add('show');
+      if(type==='guest'){
+        modalTitle.textContent='Add Guest';
+        modalBody.innerHTML=`
+          <div class="field"><label>Name</label><input id="gname"></div>
+          <div class="field"><label>Email</label><input id="gemail"></div>
+          <div class="field"><label>Phone</label><input id="gphone"></div>`;
+      }
+      if(type==='room'){
+        modalTitle.textContent='Add Room';
+        modalBody.innerHTML=`
+          <div class="field"><label>Room Number</label><input id="rnumber"></div>
+          <div class="field"><label>Type</label><input id="rtype"></div>
+          <div class="field"><label>Status</label><select id="rstatus"><option>Available</option><option>Occupied</option></select></div>
+          <div class="field"><label>Price</label><input id="rprice" type="number"></div>`;
+      }
+      if(type==='booking'){
+        modalTitle.textContent='Add Booking';
+        modalBody.innerHTML=`
+          <div class="field"><label>Guest</label><input id="bguest"></div>
+          <div class="field"><label>Room</label><input id="broom"></div>
+          <div class="field"><label>Check-in</label><input id="bcheckin" type="date"></div>
+          <div class="field"><label>Check-out</label><input id="bcheckout" type="date"></div>
+          <div class="field"><label>Status</label><select id="bstatus"><option>Confirmed</option><option>Pending</option></select></div>`;
+      }
+    }
+
+    function closeModal(){modal.classList.remove('show');}
+
+    modalSave.onclick=function(){
+      if(currentType==='guest'){
+        guests.push({name:gname.value,email:gemail.value,phone:gphone.value});
+      }
+      if(currentType==='room'){
+        rooms.push({number:rnumber.value,type:rtype.value,status:rstatus.value,price:rprice.value});
+      }
+      if(currentType==='booking'){
+        bookings.push({guest:bguest.value,room:broom.value,checkin:bcheckin.value,checkout:bcheckout.value,status:bstatus.value});
+      }
+      renderData();
+      closeModal();
+    }
+
+    function exportData(){
+      let csv="Guests\\n"+guests.map(g=>`${g.name},${g.email},${g.phone}`).join("\\n")+
+      "\\n\\nRooms\\n"+rooms.map(r=>`${r.number},${r.type},${r.status},${r.price}`).join("\\n")+
+      "\\n\\nBookings\\n"+bookings.map(b=>`${b.guest},${b.room},${b.checkin},${b.checkout},${b.status}`).join("\\n");
+      let blob=new Blob([csv],{type:"text/csv"});
+      let url=URL.createObjectURL(blob);
+      let a=document.createElement("a");
+      a.href=url;a.download="hotelhub-data.csv";a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
